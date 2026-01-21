@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>版权页审校工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f0f14;
+            --bg-secondary: #1a1a24;
+            --bg-tertiary: #252532;
+            --bg-hover: #2d2d3d;
+            --text-primary: #e8e8ed;
+            --text-secondary: #9898a8;
+            --text-muted: #6a6a7a;
+            --accent-primary: #6366f1;
+            --accent-secondary: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.15);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.15);
+            --border: #2d2d3d;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* 背景装饰 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 20% 0%, rgba(99, 102, 241, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(129, 140, 248, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        /* 头部 */
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding: 24px 0;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            letter-spacing: 0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* 主布局 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* 左侧面板 */
+        .left-panel {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        /* Tab 切换 */
+        .tabs {
+            display: flex;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-hover);
+        }
+
+        .tab.active {
+            color: var(--accent-secondary);
+            background: var(--bg-secondary);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20%;
+            right: 20%;
+            height: 2px;
+            background: var(--accent-primary);
+            border-radius: 2px;
+        }
+
+        /* 功能面板 */
+        .function-panel {
+            display: none;
+            padding: 24px;
+        }
+
+        .function-panel.active {
+            display: block;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-sm);
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--accent-secondary);
+            background: var(--accent-glow);
+        }
+
+        .upload-zone.has-file {
+            border-style: solid;
+            border-color: var(--success);
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .upload-text strong {
+            color: var(--accent-secondary);
+        }
+
+        .upload-preview {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: var(--radius-sm);
+            margin-top: 12px;
+        }
+
+        .file-name {
+            font-size: 0.85rem;
+            color: var(--success);
+            margin-top: 8px;
+            word-break: break-all;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* 文本输入区 */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* 提示框 */
+        .hint-box {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            margin-bottom: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .hint-box code {
+            background: var(--bg-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.8rem;
+            color: var(--accent-secondary);
+        }
+
+        /* 按钮 */
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 24px var(--accent-glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 右侧结果面板 */
+        .right-panel {
+            background: var(--bg-secondary);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .result-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .result-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .result-stats {
+            display: flex;
+            gap: 16px;
+        }
+
+        .stat {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .stat-value.success { color: var(--success); }
+        .stat-value.warning { color: var(--warning); }
+        .stat-value.error { color: var(--error); }
+
+        .result-content {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow: auto;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            opacity: 0.4;
+        }
+
+        .empty-text {
+            font-size: 1rem;
+        }
+
+        /* 结果图片 */
+        .result-image-container {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+        }
+
+        .result-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow);
+        }
+
+        /* 差异列表 */
+        .diff-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .diff-item {
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .diff-item.found {
+            background: var(--success-bg);
+            border-left: 3px solid var(--success);
+        }
+
+        .diff-item.missing {
+            background: var(--error-bg);
+            border-left: 3px solid var(--error);
+        }
+
+        .diff-item.changed {
+            background: var(--warning-bg);
+            border-left: 3px solid var(--warning);
+        }
+
+        .diff-item.added {
+            background: var(--success-bg);
+            border-left: 3px solid var(--success);
+        }
+
+        .diff-item.removed {
+            background: var(--error-bg);
+            border-left: 3px solid var(--error);
+        }
+
+        .diff-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .diff-text {
+            flex: 1;
+        }
+
+        .diff-old {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .diff-arrow {
+            color: var(--text-muted);
+            margin: 0 8px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>版权页审校工具</h1>
+            <p class="subtitle">OCR识别 · 再版核对 · 版本对比</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- 左侧控制面板 -->
+            <div class="left-panel">
+                <div class="tabs">
+                    <button class="tab active" data-tab="verify">再版信息核对</button>
+                    <button class="tab" data-tab="compare">新旧版本对比</button>
+                </div>
+
+                <!-- 功能1: 再版信息核对 -->
+                <div id="panel-verify" class="function-panel active">
+                    <h3 class="panel-title">验证再版修改</h3>
+                    
+                    <div class="upload-zone" id="verify-upload">
+                        <div class="upload-icon">📄</div>
+                        <p class="upload-text">
+                            点击或拖拽上传<strong>新版版权页</strong>图片
+                        </p>
+                        <input type="file" id="verify-file" accept="image/*">
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">修改清单</label>
+                        <textarea id="changelist" placeholder="每行一条，支持格式：&#10;印次: 第3次印刷&#10;2024年9月 -> 2025年1月&#10;第2次印刷"></textarea>
+                    </div>
+
+                    <div class="hint-box">
+                        <strong>支持的格式：</strong><br>
+                        · <code>字段: 期望值</code> — 检查是否包含该值<br>
+                        · <code>旧值 -> 新值</code> — 检查新值存在且旧值不存在
+                    </div>
+
+                    <button class="btn btn-primary" id="verify-btn" disabled>
+                        <span>开始验证</span>
+                    </button>
+                </div>
+
+                <!-- 功能2: 新旧版本对比 -->
+                <div id="panel-compare" class="function-panel">
+                    <h3 class="panel-title">对比两个版本</h3>
+
+                    <div class="upload-zone" id="old-upload">
+                        <div class="upload-icon">📑</div>
+                        <p class="upload-text">
+                            点击或拖拽上传<strong>旧版</strong>版权页
+                        </p>
+                        <input type="file" id="old-file" accept="image/*">
+                    </div>
+
+                    <div class="upload-zone" id="new-upload">
+                        <div class="upload-icon">📄</div>
+                        <p class="upload-text">
+                            点击或拖拽上传<strong>新版</strong>版权页
+                        </p>
+                        <input type="file" id="new-file" accept="image/*">
+                    </div>
+
+                    <button class="btn btn-primary" id="compare-btn" disabled>
+                        <span>开始对比</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧结果面板 -->
+            <div class="right-panel">
+                <div class="result-header">
+                    <h3 class="result-title">审校结果</h3>
+                    <div class="result-stats" id="result-stats"></div>
+                </div>
+                <div class="result-content" id="result-content">
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <p class="empty-text">上传图片并点击按钮开始审校</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        const state = {
+            verifyFile: null,
+            oldFile: null,
+            newFile: null,
+            loading: false
+        };
+
+        // DOM元素
+        const elements = {
+            tabs: document.querySelectorAll('.tab'),
+            panels: document.querySelectorAll('.function-panel'),
+            verifyUpload: document.getElementById('verify-upload'),
+            verifyFile: document.getElementById('verify-file'),
+            changelist: document.getElementById('changelist'),
+            verifyBtn: document.getElementById('verify-btn'),
+            oldUpload: document.getElementById('old-upload'),
+            oldFile: document.getElementById('old-file'),
+            newUpload: document.getElementById('new-upload'),
+            newFile: document.getElementById('new-file'),
+            compareBtn: document.getElementById('compare-btn'),
+            resultStats: document.getElementById('result-stats'),
+            resultContent: document.getElementById('result-content')
+        };
+
+        // Tab切换
+        elements.tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetId = tab.dataset.tab;
+                
+                elements.tabs.forEach(t => t.classList.remove('active'));
+                elements.panels.forEach(p => p.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(`panel-${targetId}`).classList.add('active');
+            });
+        });
+
+        // 通用上传处理
+        function setupUpload(zone, input, fileKey, label) {
+            zone.addEventListener('click', () => input.click());
+            
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    handleFileSelect(file, zone, fileKey, label);
+                }
+            });
+
+            input.addEventListener('change', () => {
+                if (input.files[0]) {
+                    handleFileSelect(input.files[0], zone, fileKey, label);
+                }
+            });
+        }
+
+        function handleFileSelect(file, zone, fileKey, label) {
+            state[fileKey] = file;
+            zone.classList.add('has-file');
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                zone.innerHTML = `
+                    <img src="${e.target.result}" class="upload-preview" alt="预览">
+                    <p class="file-name">✓ ${file.name}</p>
+                `;
+            };
+            reader.readAsDataURL(file);
+
+            updateButtons();
+        }
+
+        function updateButtons() {
+            // 验证按钮
+            elements.verifyBtn.disabled = !state.verifyFile || !elements.changelist.value.trim() || state.loading;
+            
+            // 对比按钮
+            elements.compareBtn.disabled = !state.oldFile || !state.newFile || state.loading;
+        }
+
+        // 初始化上传
+        setupUpload(elements.verifyUpload, elements.verifyFile, 'verifyFile', '新版');
+        setupUpload(elements.oldUpload, elements.oldFile, 'oldFile', '旧版');
+        setupUpload(elements.newUpload, elements.newFile, 'newFile', '新版');
+
+        elements.changelist.addEventListener('input', updateButtons);
+
+        // 设置按钮loading状态
+        function setLoading(btn, loading) {
+            state.loading = loading;
+            updateButtons();
+            
+            if (loading) {
+                btn.innerHTML = '<div class="btn-spinner"></div><span>处理中...</span>';
+            } else {
+                btn.innerHTML = '<span>开始验证</span>';
+            }
+        }
+
+        // 验证功能
+        elements.verifyBtn.addEventListener('click', async () => {
+            if (!state.verifyFile || !elements.changelist.value.trim()) return;
+
+            setLoading(elements.verifyBtn, true);
+
+            const formData = new FormData();
+            formData.append('image', state.verifyFile);
+            formData.append('changelist', elements.changelist.value);
+
+            try {
+                const response = await fetch('/api/verify', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showVerifyResult(data);
+                }
+            } catch (error) {
+                showError('请求失败: ' + error.message);
+            } finally {
+                setLoading(elements.verifyBtn, false);
+            }
+        });
+
+        // 对比功能
+        elements.compareBtn.addEventListener('click', async () => {
+            if (!state.oldFile || !state.newFile) return;
+
+            setLoading(elements.compareBtn, true);
+            elements.compareBtn.innerHTML = '<div class="btn-spinner"></div><span>处理中...</span>';
+
+            const formData = new FormData();
+            formData.append('old_image', state.oldFile);
+            formData.append('new_image', state.newFile);
+
+            try {
+                const response = await fetch('/api/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showCompareResult(data);
+                }
+            } catch (error) {
+                showError('请求失败: ' + error.message);
+            } finally {
+                state.loading = false;
+                elements.compareBtn.innerHTML = '<span>开始对比</span>';
+                updateButtons();
+            }
+        });
+
+        // 显示验证结果
+        function showVerifyResult(data) {
+            elements.resultStats.innerHTML = `
+                <span class="stat"><span class="stat-value success">${data.found_count}</span>已确认</span>
+                <span class="stat"><span class="stat-value error">${data.missing_count}</span>未找到</span>
+            `;
+
+            let html = '';
+            
+            // 标注图片
+            if (data.annotated_image) {
+                html += `
+                    <div class="result-image-container">
+                        <img src="${data.annotated_image}" class="result-image" alt="标注结果">
+                    </div>
+                `;
+            }
+
+            // 差异列表
+            html += '<div class="diff-list">';
+            for (const item of data.items) {
+                const type = item.found ? 'found' : 'missing';
+                const icon = item.found ? '✓' : '✗';
+                html += `
+                    <div class="diff-item ${type}">
+                        <span class="diff-icon">${icon}</span>
+                        <span class="diff-text">${item.message}${item.warning ? `<br><small>${item.warning}</small>` : ''}</span>
+                    </div>
+                `;
+            }
+            html += '</div>';
+
+            elements.resultContent.innerHTML = html;
+        }
+
+        // 显示对比结果
+        function showCompareResult(data) {
+            elements.resultStats.innerHTML = `
+                <span class="stat"><span class="stat-value warning">${data.changed_count}</span>修改</span>
+                <span class="stat"><span class="stat-value success">${data.added_count}</span>新增</span>
+                <span class="stat"><span class="stat-value error">${data.removed_count}</span>删除</span>
+            `;
+
+            let html = '';
+            
+            // 标注图片
+            if (data.annotated_image) {
+                html += `
+                    <div class="result-image-container">
+                        <img src="${data.annotated_image}" class="result-image" alt="对比结果">
+                    </div>
+                `;
+            }
+
+            // 差异列表
+            if (data.differences.length > 0) {
+                html += '<div class="diff-list">';
+                for (const diff of data.differences) {
+                    let content = '';
+                    let icon = '';
+                    
+                    if (diff.type === 'changed') {
+                        icon = '✎';
+                        content = `<span class="diff-old">${diff.old_text}</span><span class="diff-arrow">→</span>${diff.new_text}`;
+                    } else if (diff.type === 'added') {
+                        icon = '+';
+                        content = `新增: ${diff.new_text}`;
+                    } else if (diff.type === 'removed') {
+                        icon = '−';
+                        content = `删除: ${diff.new_text || diff.old_text}`;
+                    }
+                    
+                    html += `
+                        <div class="diff-item ${diff.type}">
+                            <span class="diff-icon">${icon}</span>
+                            <span class="diff-text">${content}</span>
+                        </div>
+                    `;
+                }
+                html += '</div>';
+            } else {
+                html += '<div class="empty-state"><p>两个版本内容完全相同</p></div>';
+            }
+
+            elements.resultContent.innerHTML = html;
+        }
+
+        // 显示错误
+        function showError(message) {
+            elements.resultStats.innerHTML = '';
+            elements.resultContent.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">⚠️</div>
+                    <p class="empty-text" style="color: var(--error)">${message}</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
+

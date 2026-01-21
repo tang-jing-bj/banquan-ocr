@@ -1,0 +1,19 @@
+# 版权页审校OCR工具依赖
+# Python 3.8+
+
+# Web框架
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# OCR引擎
+paddlepaddle>=2.5.0
+paddleocr>=2.7.0
+
+# 图像处理
+Pillow>=10.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# 工具
+python-multipart>=0.0.6
+
